@@ -19,6 +19,7 @@ import { cachesToDelete } from "./service_worker/cache_generations.ts";
 import { WorkerLogout } from "./service_worker/logout.ts";
 import { ProxyRouter } from "./service_worker/proxy_router.ts";
 import { SyncEngine } from "./service_worker/sync_engine.ts";
+import { wipeWorkerData } from "./wipe.ts";
 import { getOrCreateClientId } from "./spaces/client_id.ts";
 import { fsEndpoint } from "./spaces/constants.ts";
 import { DataStoreSpacePrimitives } from "./spaces/datastore_space_primitives.ts";
@@ -181,29 +182,30 @@ self.addEventListener("message", async (event: any) => {
       break;
     }
     case "wipe-data": {
-      await (await captureStore).clear();
-      await deleteToolingCaches().catch((e) =>
-        console.error("Could not delete cached Library pages:", e),
-      );
-      if (proxyRouter.syncEngine) {
-        await proxyRouter.syncEngine.wipe();
-      } else {
-        console.warn(
-          "Sync engine not started, deleting sync databases directly",
-        );
-        for (const db of await indexedDB.databases()) {
-          if (db.name?.startsWith("sb_files_")) {
-            await new Promise<void>((resolve) => {
-              const req = indexedDB.deleteDatabase(db.name!);
-              req.onsuccess = req.onerror = req.onblocked = () => resolve();
-            });
-          }
-        }
-      }
-      // Always confirm, otherwise the client waits for ever (e.g. when the
-      // worker was restarted and has no sync engine yet)
-      broadcastMessage({
-        type: "dataWiped",
+      await wipeWorkerData({
+        clearCapture: async () => (await captureStore).clear(),
+        clearTooling: () => deleteToolingCaches(),
+        // Without a sync engine (a restarted worker) the sync databases are
+        // deleted directly
+        wipeSync: proxyRouter.syncEngine
+          ? () => proxyRouter.syncEngine!.wipe()
+          : async () => {
+              console.warn(
+                "Sync engine not started, deleting sync databases directly",
+              );
+              for (const db of await indexedDB.databases()) {
+                if (db.name?.startsWith("sb_files_")) {
+                  await new Promise<void>((resolve) => {
+                    const req = indexedDB.deleteDatabase(db.name!);
+                    req.onsuccess =
+                      req.onerror =
+                      req.onblocked =
+                        () => resolve();
+                  });
+                }
+              }
+            },
+        confirm: () => broadcastMessage({ type: "dataWiped" }),
       });
       break;
     }

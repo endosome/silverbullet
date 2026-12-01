@@ -89,7 +89,9 @@ test("requireAccountManaged commands stay registered on an account-managed serve
   expect(names(commands.buildAllCommands())).toEqual(["Client: Logout"]);
 });
 
-test("Client: Logout requires an account-managed server", () => {
+// Behind an authentication proxy a server without accounts still has a
+// session to end (the proxy's), so the logout stays available there.
+test("Client: Logout is available on a server without accounts", () => {
   const manifest = yaml.load(
     readFileSync(
       join(import.meta.dirname, "../../../plugs/editor/editor.plug.yaml"),
@@ -99,7 +101,8 @@ test("Client: Logout requires an account-managed server", () => {
   const logout = Object.values(manifest.functions).find(
     (fn) => fn.command?.name === "Client: Logout",
   );
-  expect(logout?.command?.requireAccountManaged).toBe(true);
+  expect(logout).toBeDefined();
+  expect(logout?.command?.requireAccountManaged).toBeUndefined();
 });
 
 // From silverbulletmd/silverbullet#2188: what the Configuration tab writes for

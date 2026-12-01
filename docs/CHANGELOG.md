@@ -1,7 +1,12 @@
 An attempt at documenting the changes/new features introduced in each release.
 
 ## Edge
-* Nothing new since 3.0.1
+* Nothing new since 3.0.1-endosome.1
+
+## 3.0.1-endosome.1
+The endosome fork: upstream 3.0.1 with two fixes for a server behind an authentication proxy (oauth2-proxy and Keycloak).
+* Fix: an authentication error (a session that ended at the proxy) no longer shows a blocking `alert()` for every failed request. The client redirects or reloads once per page, and a tab in the background waits until it is visible again, so the login flow does not expire unseen.
+* Fix: `Client: Logout` is available on a server without accounts too. Behind an authentication proxy the proxy holds the session, and the logout's requests (`/.dashboard/api/logout`, then `/.dashboard/login?signedOut=true`) are the proxy's to answer with its own sign-out.
 
 ## 3.0.1
 * Fix: plugs (`.plug.js` files) now **only** load from `Library/`, following [[Reference/Internals/ADR/012 Space Lua and Style Lives in Library]], move them under `Library/`. This should have been the case before, but wasn't implemented.

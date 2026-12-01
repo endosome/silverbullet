@@ -385,7 +385,10 @@ functions:
     path: ./system.ts:wipeAndLogoutCommand
     command:
       name: "Client: Logout"
-      requireAccountManaged: true
+      # Also on a server without accounts: behind an authentication proxy
+      # (oauth2-proxy, Authelia) the proxy holds the session, and the logout's
+      # requests (/.dashboard/api/logout, then /.dashboard/login?signedOut=true)
+      # are the proxy's to answer with its own sign-out.
 
   versionCommand:
     path: ./help.ts:versionCommand

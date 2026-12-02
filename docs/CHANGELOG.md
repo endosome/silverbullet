@@ -49,6 +49,9 @@ An attempt at documenting the changes/new features introduced in each release.
 * Admins' access can now be lowered or removed per space in its access settings; admins keep full access by default ([[Administration/Server/Dashboard#Access]]). An admin who was a member of a space before becoming admin now gets that membership's access there (for example read-only, or no Runtime API); tick the boxes on their row to restore full access.
 * The Windows `silverbullet.exe` and `sb.exe` are now code-signed, so Windows Smart App Control and SmartScreen no longer block them as coming from an unknown publisher.
 * [[Integrations/CLI]]: `sb` reads the token from the `SB_TOKEN` environment variable when `--token` is not given, so secret managers can supply it without exposing it on the command line.
+
+## 3.0.1-endosome.2
+The endosome fork: 3.0.1-endosome.1 plus the logout and wipe fixes of the endosome 2.12 builds, adapted to 3.0.1.
 * Fix: `Client: Logout` and `Client: Wipe` no longer hang when the browser had stopped the service worker or one of its clean-up steps fails: the worker always confirms the wipe, the client stops waiting after 5 seconds, and it leaves the worker's own capture database for the worker to clear (from the endosome 2.12 builds).
 * Fix: `system.wipeClient(true)` opens `.logout` from the space's base path, so a logout from a page inside a folder works.
 

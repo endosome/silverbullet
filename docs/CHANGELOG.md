@@ -1,6 +1,10 @@
 An attempt at documenting the changes/new features introduced in each release.
 
 ## Edge
+* Nothing new since 3.0.1-endosome.2
+
+## 3.0.1-endosome.2
+The endosome fork: 3.0.1-endosome.1 plus the logout and wipe fixes of the endosome 2.12 builds, adapted to 3.0.1.
 * Fix: `Client: Logout` and `Client: Wipe` no longer hang when the browser had stopped the service worker or one of its clean-up steps fails: the worker always confirms the wipe, the client stops waiting after 5 seconds, and it leaves the worker's own capture database for the worker to clear (from the endosome 2.12 builds).
 * Fix: `system.wipeClient(true)` opens `.logout` from the space's base path, so a logout from a page inside a folder works.
 

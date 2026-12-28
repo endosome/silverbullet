@@ -86,8 +86,8 @@ trap cleanup EXIT
 # --- Preflight: fail before changing anything --------------------------------
 gh auth status >/dev/null
 # Always the origin remote: with an upstream remote present, plain `gh` picks
-# the upstream repository.
-REPO=$(git remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')
+# the upstream repository. The host may be an SSH config alias (github-<name>).
+REPO=$(git remote get-url origin | sed -E 's#^(https://github\.com/|git@github(\.com|-[A-Za-z0-9_-]+):)##; s#\.git$##')
 [[ "$REPO" =~ ^[^/]+/[^/]+$ ]] || { echo "origin is not a GitHub repository: $REPO" >&2; exit 1; }
 OWNER=${REPO%%/*}
 BRANCH=$(git symbolic-ref --short HEAD)

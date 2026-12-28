@@ -81,8 +81,9 @@ jobs:
           make build-cli-releases-freebsd
 
       # Log in just before signing: the GitHub OIDC assertion is short-lived.
+      # Without the Azure variables (a fork) the Windows binaries stay unsigned.
       - name: Log in to Azure for Windows signing
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        if: vars.AZURE_CLIENT_ID != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
@@ -90,7 +91,7 @@ jobs:
           allow-no-subscriptions: true
 
       - name: Sign Windows binaries (Azure Artifact Signing)
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        if: vars.AZURE_CLIENT_ID != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         env:
           AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
           AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}

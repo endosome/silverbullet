@@ -200,7 +200,12 @@ mod tests {
         );
         let process = system.process(pid).expect("the browser is running");
         assert!(!process.cmd().is_empty(), "no command line for {pid}");
-        process.cmd().iter().any(|arg| arg == "--no-sandbox")
+        // Chrome may rewrite its command line into one space-separated string.
+        process.cmd().iter().any(|arg| {
+            arg.to_string_lossy()
+                .split(' ')
+                .any(|a| a == "--no-sandbox")
+        })
     }
 
     struct Launched {

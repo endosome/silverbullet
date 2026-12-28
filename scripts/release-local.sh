@@ -2,7 +2,7 @@
 # Build and publish a release from this machine, instead of from CI.
 #
 #   scripts/release-local.sh <version> [--docker | --docker-only] [--dry-run]
-#                                   [--skip-tests]
+#                                   [--skip-tests] [--no-latest]
 #
 # Steps: bump version.ts/package.json (if needed) and commit, tag, run the
 # vitest suite, cross-compile the server and `sb` for the selected targets, zip
@@ -10,7 +10,8 @@
 # release. With --docker it also builds and pushes the slim and default images
 # to ghcr.io/<owner>/silverbullet. --docker-only does just that for a version
 # that is already released and tagged (HEAD may differ from the tag only
-# under scripts/).
+# under scripts/). --no-latest leaves the images' latest* tags and GitHub's
+# "Latest" release where they are.
 #
 # Needs: `gh` logged in (repo scope; docker also needs write:packages, see
 # `gh auth refresh -s write:packages`), rustup, node, zip, and the cross
@@ -26,7 +27,7 @@
 set -euo pipefail
 
 usage() {
-  sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
   exit 1
 }
 
@@ -35,12 +36,14 @@ DOCKER=0
 DRY_RUN=0
 SKIP_TESTS=0
 DOCKER_ONLY=0
+LATEST=1
 for arg in "$@"; do
   case "$arg" in
     --docker) DOCKER=1 ;;
     --docker-only) DOCKER=1; DOCKER_ONLY=1; SKIP_TESTS=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --skip-tests) SKIP_TESTS=1 ;;
+    --no-latest) LATEST=0 ;;
     -h | --help) usage ;;
     -*) echo "Unknown option $arg" >&2; usage ;;
     *)
@@ -188,8 +191,9 @@ if [ "$DOCKER_ONLY" = 0 ]; then
   # Pushed only now, so a failed test or build leaves nothing on the remote.
   git push origin "$BRANCH"
   git push origin "refs/tags/$VERSION"
-  gh release create "$VERSION" -R "$REPO" --verify-tag --title "$VERSION" \
-    --generate-notes \
+  release_flags=(--verify-tag --title "$VERSION" --generate-notes)
+  [ "$LATEST" = 1 ] || release_flags+=(--latest=false)
+  gh release create "$VERSION" -R "$REPO" "${release_flags[@]}" \
     docs/CHANGELOG.md dist/plug-compile.js "$OUT"/*.zip
 fi
 
@@ -198,14 +202,19 @@ if [ "$DOCKER" = 1 ]; then
   gh auth token | docker login ghcr.io -u "$OWNER" --password-stdin
   slim_platforms=linux/amd64,linux/arm64
   [[ " $TARGETS " == *" linux-armv7 "* ]] && slim_platforms+=,linux/arm/v7
+  slim_tags=(-t "$IMAGE:$VERSION-slim")
+  full_tags=(-t "$IMAGE:$VERSION" -t "$IMAGE:$VERSION-runtime-api")
+  if [ "$LATEST" = 1 ]; then
+    slim_tags+=(-t "$IMAGE:latest-slim")
+    full_tags+=(-t "$IMAGE:latest" -t "$IMAGE:latest-runtime-api")
+  fi
   docker buildx build --push --provenance=false \
     --platform "$slim_platforms" --target slim \
-    -t "$IMAGE:$VERSION-slim" -t "$IMAGE:latest-slim" .
+    "${slim_tags[@]}" .
   # Chromium is not available on armv7, so the default image skips it.
   docker buildx build --push --provenance=false \
     --platform linux/amd64,linux/arm64 --target runtime-api \
-    -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
-    -t "$IMAGE:$VERSION-runtime-api" -t "$IMAGE:latest-runtime-api" .
+    "${full_tags[@]}" .
 fi
 
 [ "$DOCKER_ONLY" = 1 ] && { echo "Pushed images for $VERSION to ghcr.io/${OWNER,,}/silverbullet"; exit 0; }

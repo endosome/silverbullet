@@ -199,12 +199,11 @@ if [ "$DOCKER" = 1 ]; then
   slim_platforms=linux/amd64,linux/arm64
   [[ " $TARGETS " == *" linux-armv7 "* ]] && slim_platforms+=,linux/arm/v7
   docker buildx build --push --provenance=false \
-    --platform "$slim_platforms" -f Dockerfile \
+    --platform "$slim_platforms" --target slim \
     -t "$IMAGE:$VERSION-slim" -t "$IMAGE:latest-slim" .
   # Chromium is not available on armv7, so the default image skips it.
   docker buildx build --push --provenance=false \
-    --platform linux/amd64,linux/arm64 -f Dockerfile.runtime-api \
-    --build-arg "BASE_IMAGE=$IMAGE:$VERSION-slim" \
+    --platform linux/amd64,linux/arm64 --target runtime-api \
     -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
     -t "$IMAGE:$VERSION-runtime-api" -t "$IMAGE:latest-runtime-api" .
 fi

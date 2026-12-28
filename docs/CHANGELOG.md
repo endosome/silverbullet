@@ -1,6 +1,10 @@
 An attempt at documenting the changes/new features introduced in each release.
 
 ## Edge
+* Nothing new since 3.0.1-endosome.3
+
+## 3.0.1-endosome.3
+The endosome fork: 3.0.1-endosome.2 rebased onto upstream's development version after 3.0.1 (`005e079c`), with the upstream changes below. The fork's Windows binaries, if published, are not code-signed.
 * **Space Lua now compiles to JavaScript** instead of being interpreted. Lua-heavy code (loops, function calls, table work) runs several times faster, up to 40× for numeric loops, with far less garbage collection. Compiled scripts are shared through the server: the built-in Library's scripts come precompiled, and once one client has compiled your space's own scripts, every client and device loads them compiled, also offline, so your space's Lua loads faster after the first load. 
   * A `-- lazy: true` line lets a `space-lua` block defer function and table definitions until first use. Blocks that export plain values or need computed initializers still run at boot ([[Reference/Space Lua#Definition loading]]).
   * Fix: in a `repeat … until` loop, the `until` condition now sees locals declared in the loop body, as in standard Lua.
